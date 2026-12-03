@@ -5264,6 +5264,8 @@ renderer_backend_ready:
             quick_need_render.storeRelaxed(1);
             setStreamMaxFPS(60);
             setStreamWindowAdjustable(false);
+            // Custom stream resolution caps the window size; lift it so the menu window can be resized again.
+            setMaximumSize(QSize(QWINDOWSIZE_MAX, QWINDOWSIZE_MAX));
             if(qEnvironmentVariable("XDG_CURRENT_DESKTOP") != "gamescope")
             {
                 if(!this->settings->GetGeometry().isEmpty())
@@ -5278,6 +5280,16 @@ renderer_backend_ready:
         }
     });
     connect(backend, &QmlBackend::windowTypeUpdated, this, &QmlMainWindow::updateWindowType);
+    // Moving to another monitor can change DPI, refresh rate or GPU output: rebuild the swapchain for it.
+    connect(this, &QWindow::screenChanged, this, [this]() {
+        armQuickNeedSync("screenChanged");
+        quick_need_render.storeRelaxed(1);
+        if (render_backend == RenderBackend::Vulkan)
+            swapchain_recreate_pending.storeRelease(1);
+        if (isExposed() && quick_item)
+            updateSwapchain();
+        scheduleUpdate(true, UpdateRequestReason::SceneChanged);
+    });
 
     if (render_backend == RenderBackend::OpenGL) {
         render_thread = QGuiApplication::instance()->thread();
@@ -5382,7 +5394,8 @@ void QmlMainWindow::normalTime()
         setMinimumSize(QSize(0, 0));
     }
     QTimer::singleShot(1000, this, [this]{
-        if(session)
+        // A session still connecting (window session not yet set) must not save its size as the menu geometry.
+        if(session || backend->qmlSession())
             setStreamWindowAdjustable(true);
         else
         {
