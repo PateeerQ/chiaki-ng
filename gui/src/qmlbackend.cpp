@@ -2389,6 +2389,8 @@ void QmlBackend::applyStartupWindowSizing()
     if (!window)
         return;
 
+    // Stream sizing below must not be saved as the menu window geometry.
+    window->setWindowAdjustable(false);
     const auto &connect_info = session_info;
     if (window->windowState() == Qt::WindowFullScreen)
         return;
