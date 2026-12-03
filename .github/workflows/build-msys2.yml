@@ -1,6 +1,9 @@
 name: Build chiaki-ng msys2 x86 Windows
 
 on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', 'doc/**', '**.md']
   workflow_dispatch:
     inputs:
       libplacebo_version:
