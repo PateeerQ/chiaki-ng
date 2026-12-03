@@ -5265,7 +5265,7 @@ renderer_backend_ready:
             setStreamMaxFPS(60);
             setStreamWindowAdjustable(false);
             // Custom stream resolution caps the window size; lift it so the menu window can be resized again.
-            setMaximumSize(QSize(QWINDOWSIZE_MAX, QWINDOWSIZE_MAX));
+            setMaximumSize(QSize((1 << 24) - 1, (1 << 24) - 1)); // QWINDOWSIZE_MAX, which is only in private headers
             if(qEnvironmentVariable("XDG_CURRENT_DESKTOP") != "gamescope")
             {
                 if(!this->settings->GetGeometry().isEmpty())
