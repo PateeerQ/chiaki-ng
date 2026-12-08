@@ -977,6 +977,23 @@ DialogView {
 
                     Label {
                         Layout.alignment: Qt.AlignRight
+                        text: qsTr("Smooth Frame Interpolation (60 FPS):")
+                    }
+
+                    // Shortcut toggle for the frame mixer: ON = Linear (3), OFF = None (0)
+                    C.CheckBox {
+                        enabled: !Chiaki.settings.directFrameMapping
+                        checked: !Chiaki.settings.directFrameMapping && Chiaki.settings.placeboFrameMixer !== 0
+                        onToggled: Chiaki.settings.placeboFrameMixer = checked ? 3 : 0
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: qsTr("(Unchecked, needs Frame Queue)")
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignRight
                         text: qsTr("Frame Mixer:")
                     }
 
