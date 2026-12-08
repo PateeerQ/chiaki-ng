@@ -155,6 +155,7 @@ class StreamSession : public QObject
 	Q_PROPERTY(QString host READ GetHost CONSTANT)
 	Q_PROPERTY(bool connected READ GetConnected NOTIFY ConnectedChanged)
 	Q_PROPERTY(double measuredBitrate READ GetMeasuredBitrate NOTIFY MeasuredBitrateChanged)
+	Q_PROPERTY(double contentFps READ GetContentFps NOTIFY ContentFpsChanged)
 	Q_PROPERTY(double averagePacketLoss READ GetAveragePacketLoss NOTIFY AveragePacketLossChanged)
 	Q_PROPERTY(bool muted READ GetMuted WRITE SetMuted NOTIFY MutedChanged)
 	Q_PROPERTY(bool cantDisplay READ GetCantDisplay NOTIFY CantDisplayChanged)
@@ -179,6 +180,7 @@ class StreamSession : public QObject
 		QString host;
 		int audio_volume;
 		double measured_bitrate = 0;
+		double content_fps = 0;
 		double average_packet_loss = 0;
 		int32_t frames_lost = 0;
 		int32_t pending_frames_lost = 0;
@@ -349,6 +351,7 @@ class StreamSession : public QObject
 		QString GetHost() { return host; }
 		bool GetConnected() { return connected; }
 		double GetMeasuredBitrate()	{ return measured_bitrate; }
+		double GetContentFps()	{ return content_fps; }
 		double GetAveragePacketLoss()	{ return average_packet_loss; }
 		quint64 DecoderFlushGeneration() const { return decoder_flush_generation.loadRelaxed(); }
 		int GetFramesLost()		{ return frames_lost; }
@@ -394,6 +397,7 @@ class StreamSession : public QObject
 		void NicknameReceived(QString nickname);
 		void ConnectedChanged();
 		void MeasuredBitrateChanged();
+		void ContentFpsChanged();
 		void AveragePacketLossChanged();
 		void FramesLostChanged();
 		void MutedChanged();

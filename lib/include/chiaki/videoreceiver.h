@@ -39,6 +39,12 @@ typedef struct chiaki_video_receiver_t
 	bool waiting_for_idr;
 	uint64_t idr_request_last_ms; // when the IDR being waited for was last requested
 	ChiakiMutex frames_lost_mutex;
+
+	// Content fps estimate: frames far smaller than average are taken as repeats of the previous picture
+	double frame_size_avg;
+	uint64_t content_window_start_us;
+	uint32_t content_window_frames;
+	uint32_t content_window_repeats;
 } ChiakiVideoReceiver;
 
 CHIAKI_EXPORT void chiaki_video_receiver_init(ChiakiVideoReceiver *video_receiver, struct chiaki_session_t *session, ChiakiPacketStats *packet_stats);

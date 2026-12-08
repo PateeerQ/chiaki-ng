@@ -336,6 +336,28 @@ Item {
 
                 Label {
                     Layout.alignment: Qt.AlignRight
+                    text: qsTr("game fps")
+                    font.pixelSize: 15
+                    opacity: Chiaki.session ? 1 : 0
+                    visible: opacity > 0
+
+                    Behavior on opacity { NumberAnimation { duration: 250 } }
+
+                    Label {
+                        anchors {
+                            right: parent.left
+                            baseline: parent.baseline
+                            rightMargin: 5
+                        }
+                        text: parent.visible ? Chiaki.session.contentFps.toFixed(0) : ""
+                        font.bold: true
+                        color: "#a5d6a7"
+                        font.pixelSize: 18
+                    }
+                }
+
+                Label {
+                    Layout.alignment: Qt.AlignRight
                     text: qsTr("queue depth avg")
                     font.pixelSize: 15
                     opacity: Chiaki.session ? 1 : 0

@@ -12,6 +12,39 @@
 
 static ChiakiErrorCode chiaki_video_receiver_flush_frame(ChiakiVideoReceiver *video_receiver);
 
+// A picture the game did not redraw is encoded as an almost empty frame (all blocks skipped)
+#define CONTENT_REPEAT_SIZE_RATIO 8.0
+#define CONTENT_WINDOW_US 1000000
+
+static void content_fps_update(ChiakiVideoReceiver *video_receiver, size_t frame_size)
+{
+	double size = (double)frame_size;
+	bool repeat = video_receiver->frame_size_avg > 0.0 && size * CONTENT_REPEAT_SIZE_RATIO < video_receiver->frame_size_avg;
+	video_receiver->frame_size_avg = video_receiver->frame_size_avg > 0.0
+		? video_receiver->frame_size_avg + (size - video_receiver->frame_size_avg) / 16.0
+		: size;
+
+	uint64_t now_us = chiaki_time_now_monotonic_us();
+	if(!video_receiver->content_window_start_us)
+		video_receiver->content_window_start_us = now_us;
+	video_receiver->content_window_frames++;
+	if(repeat)
+		video_receiver->content_window_repeats++;
+
+	uint64_t elapsed_us = now_us - video_receiver->content_window_start_us;
+	if(elapsed_us < CONTENT_WINDOW_US)
+		return;
+	double seconds = (double)elapsed_us / 1000000.0;
+	double content_fps = (double)(video_receiver->content_window_frames - video_receiver->content_window_repeats) / seconds;
+	video_receiver->session->stream_connection.content_fps = content_fps;
+	CHIAKI_LOGV(video_receiver->log, "Video content: %.1f fps of %.1f stream fps (%u repeats), avg frame %.0f bytes",
+		content_fps, (double)video_receiver->content_window_frames / seconds,
+		(unsigned)video_receiver->content_window_repeats, video_receiver->frame_size_avg);
+	video_receiver->content_window_start_us = now_us;
+	video_receiver->content_window_frames = 0;
+	video_receiver->content_window_repeats = 0;
+}
+
 static void add_ref_frame(ChiakiVideoReceiver *video_receiver, int32_t frame)
 {
 	if(video_receiver->reference_frames[0] != -1)
@@ -55,6 +88,11 @@ CHIAKI_EXPORT void chiaki_video_receiver_init(ChiakiVideoReceiver *video_receive
 
 	video_receiver->frames_lost = 0;
 	video_receiver->frames_lost_total = 0;
+	video_receiver->frame_size_avg = 0.0;
+	video_receiver->content_window_start_us = 0;
+	video_receiver->content_window_frames = 0;
+	video_receiver->content_window_repeats = 0;
+	session->stream_connection.content_fps = 0.0;
 	memset(video_receiver->reference_frames, -1, sizeof(video_receiver->reference_frames));
 	chiaki_bitstream_init(&video_receiver->bitstream, video_receiver->log, video_receiver->session->connect_info.video_profile.codec);
 	chiaki_mutex_init(&video_receiver->waiting_for_idr_mutex, false);
@@ -324,6 +362,9 @@ static ChiakiErrorCode chiaki_video_receiver_flush_frame(ChiakiVideoReceiver *vi
 			}
 		}
 	}
+
+	if(succ)
+		content_fps_update(video_receiver, frame_size);
 
 	if(succ && video_receiver->session->video_sample_cb)
 	{

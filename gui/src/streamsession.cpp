@@ -2813,6 +2813,11 @@ void StreamSession::TriggerFfmpegFrameAvailable()
 		measured_bitrate = session.stream_connection.measured_bitrate;
 		emit MeasuredBitrateChanged();
 	}
+	if(content_fps != session.stream_connection.content_fps)
+	{
+		content_fps = session.stream_connection.content_fps;
+		emit ContentFpsChanged();
+	}
 }
 
 bool StreamSession::RequestIDR()
